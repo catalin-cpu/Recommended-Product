@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Touch Stay Replication</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+        }
+        .sidebar-item-active {
+            background-color: #e0f2f1;
+            border-left: 4px solid #26a69a;
+            color: #004d40;
+        }
+        .custom-toggle {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+        .custom-toggle input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px; width: 16px;
+            left: 2px; bottom: 2px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #26a69a; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .tag {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .hidden { display: none; }
+
+        /* Rich Text Editor Mockup Styles */
+        .editor-btn {
+            padding: 4px;
+            color: #4b5563;
+            border-radius: 4px;
+        }
+        .editor-btn:hover { background-color: #f3f4f6; }
+
+        .tab-active {
+            border-bottom: 2px solid #26a69a;
+            color: #111827;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-[#1a4b52] text-white px-4 py-2 flex justify-between items-center z-10 shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="bg-white/10 p-1.5 rounded">
+                <i data-lucide="home" class="w-5 h-5 text-white"></i>
+            </div>
+            <div class="relative">
+                <button class="bg-[#4ebaaa] text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center space-x-2">
+                    <span>Short Term Rental</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+        <div class="flex items-center space-x-6 text-sm font-medium">
+            <a href="#" class="hover:underline">Help & Support</a>
+            <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
+                <i data-lucide="user" class="w-5 h-5"></i>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden relative">
+        <!-- Sidebar -->
+        <aside class="w-60 bg-white border-r flex flex-col overflow-y-auto shrink-0">
+            <div class="p-4 flex items-center justify-between border-b">
+                <i data-lucide="menu" class="w-5 h-5 text-gray-500 cursor-pointer"></i>
+                <i data-lucide="chevrons-left" class="w-5 h-5 text-gray-500 cursor-pointer"></i>
+            </div>
+
+            <nav class="flex-1 py-2 text-sm font-medium text-gray-600">
+                <div class="px-4 py-3 flex items-center space-x-3 cursor-pointer hover:bg-gray-50">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                    <span>Guides</span>
+                </div>
+                <div class="px-4 pb-4">
+                    <div class="relative">
+                        <input type="text" placeholder="Search guide name" class="w-full pl-8 pr-2 py-1.5 border rounded-md text-xs">
+                        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-2 text-gray-400"></i>
+                    </div>
+                </div>
+                <div class="px-4 py-3 flex items-center space-x-3 cursor-pointer hover:bg-gray-50">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                    <span>Content Hub</span>
+                </div>
+                <div class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50">
+                    <div class="flex items-center space-x-3">
+                        <i data-lucide="users" class="w-5 h-5"></i>
+                        <span>Contacts</span>
+                    </div>
+                    <span class="bg-[#b9f2eb] text-[#00695c] text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
+                </div>
+                <div class="px-4 py-3 flex items-center space-x-3 cursor-pointer hover:bg-gray-50">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                    <span>Message Hub</span>
+                </div>
+                
+                <!-- Store Group -->
+                <div class="mt-2">
+                    <div onclick="switchPage('store')" class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50">
+                        <div class="flex items-center space-x-3">
+                            <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                            <span id="storeLabel" class="font-semibold text-gray-800">Store</span>
+                        </div>
+                        <span class="bg-[#b9f2eb] text-[#00695c] text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
+                    </div>
+                    <div id="storeSubItems">
+                        <div class="sidebar-item-active px-4 py-2.5 pl-12 cursor-pointer flex items-center space-x-3">
+                            <span class="text-xs font-semibold">Items</span>
+                        </div>
+                        <div class="px-4 py-2.5 pl-12 cursor-pointer text-gray-500 hover:text-gray-700 flex items-center space-x-3">
+                            <span class="text-xs">Orders</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campaigns Group -->
+                <div class="mt-2">
+                    <div onclick="switchPage('campaigns')" class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50">
+                        <div class="flex items-center space-x-3">
+                            <i data-lucide="megaphone" class="w-5 h-5"></i>
+                            <span id="campaignsLabel" class="font-medium text-gray-500">Campaigns</span>
+                        </div>
+                        <span class="bg-[#b9f2eb] text-[#00695c] text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
+                    </div>
+                </div>
+
+                <div class="px-4 py-3 flex items-center space-x-3 cursor-pointer hover:bg-gray-50">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span>Settings</span>
+                </div>
+                <div class="px-4 py-3 flex items-center space-x-3 cursor-pointer hover:bg-gray-50">
+                    <i data-lucide="puzzle" class="w-5 h-5"></i>
+                    <span>Integrations</span>
+                </div>
+                <div class="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-gray-50">
+                    <div class="flex items-center space-x-3">
+                        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                        <span>Marketplace</span>
+                    </div>
+                    <span class="bg-[#b9f2eb] text-[#00695c] text-[10px] font-bold px-1.5 py-0.5 rounded">NEW</span>
+                </div>
+            </nav>
+
+            <div class="p-4 border-t bg-[#1a4b52] text-white text-xs flex items-center space-x-2 shrink-0">
+                <div class="w-5 h-5 bg-teal-300 rounded-full flex items-center justify-center">
+                    <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-[#1a4b52]"></i>
+                </div>
+                <span class="font-semibold">Touch Stay Helper</span>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col overflow-y-auto bg-[#f8f9fa]">
+            
+            <!-- STORE PAGE VIEW -->
+            <div id="storePage" class="p-8 max-w-7xl w-full mx-auto">
+                <div class="flex justify-between items-start mb-6">
+                    <h1 class="text-3xl font-bold text-gray-800">Store</h1>
+                    <div class="flex items-center space-x-4">
+                        <div class="bg-orange-50 border border-orange-200 text-orange-800 text-xs px-3 py-1.5 rounded-md flex items-center space-x-2 font-medium">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 text-orange-500"></i>
+                            <a href="#" class="underline">Your store is Unpublished</a>
+                        </div>
+                        <button disabled class="flex items-center space-x-2 px-4 py-1.5 bg-gray-100 text-gray-400 border rounded-md text-sm font-medium cursor-not-allowed">
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                            <span>Preview</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex space-x-8 border-b mb-6 text-sm font-semibold text-gray-500">
+                    <button class="pb-3 border-b-2 border-[#26a69a] text-gray-800">Items</button>
+                    <button class="pb-3 hover:text-gray-700">Orders</button>
+                    <button class="pb-3 hover:text-gray-700">Settings</button>
+                </div>
+
+                <div class="bg-white rounded-lg border">
+                    <div class="grid grid-cols-[40px_1fr_120px_180px_120px_40px] gap-4 p-4 text-xs font-bold text-gray-400 uppercase border-b bg-gray-50">
+                        <div></div>
+                        <div>Shop category / Item</div>
+                        <div>Price</div>
+                        <div>Tags</div>
+                        <div>Display item?</div>
+                        <div></div>
+                    </div>
+                    <!-- Categories -->
+                    <div class="bg-gray-50 p-4 border-b flex items-center space-x-2">
+                         <i data-lucide="grip-vertical" class="w-4 h-4 text-gray-300"></i>
+                         <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400"></i>
+                         <i data-lucide="star" class="w-4 h-4 text-gray-400"></i>
+                         <span class="font-bold text-sm text-[#1a4b52]">Booking access</span>
+                    </div>
+                    <!-- Row 1 -->
+                    <div onclick="openModal('Early Check-in')" class="grid grid-cols-[40px_1fr_120px_180px_120px_40px] gap-4 p-4 items-center border-b hover:bg-gray-50 cursor-pointer">
+                        <div class="text-gray-300 cursor-move flex justify-center"><i data-lucide="grip-vertical" class="w-4 h-4"></i></div>
+                        <div class="flex items-center space-x-3 pl-8">
+                            <div class="w-10 h-8 bg-gray-100 rounded overflow-hidden">
+                                <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=80&h=60" class="w-full h-full object-cover">
+                            </div>
+                            <i data-lucide="corner-down-right" class="w-4 h-4 text-gray-300"></i>
+                            <span class="font-medium text-gray-700 text-sm">Early Check-in</span>
+                        </div>
+                        <div class="text-sm text-gray-700 font-medium">$30.00</div>
+                        <div></div>
+                        <div><label class="custom-toggle" onclick="event.stopPropagation()"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <i data-lucide="more-vertical" class="w-4 h-4 text-gray-400 cursor-pointer"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CAMPAIGNS PAGE VIEW -->
+            <div id="campaignsPage" class="p-8 max-w-7xl w-full mx-auto hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-3xl font-bold text-gray-800">Campaigns</h1>
+                    <button class="bg-[#4ebaaa] text-white px-6 py-2 rounded-full text-sm font-bold shadow-sm hover:bg-[#3ea092]">
+                        Create Campaign
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg border overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 border-b text-xs font-bold text-gray-400 uppercase">
+                                <th class="p-4">Campaign Name</th>
+                                <th class="p-4">Type</th>
+                                <th class="p-4">Placement</th>
+                                <th class="p-4">Status</th>
+                                <th class="p-4 text-right">Probability</th>
+                            </tr>
+                        </thead>
+                        <tbody id="campaignListBody">
+                            <tr>
+                                <td colspan="5" class="p-8 text-center text-gray-400 text-sm italic">
+                                    No active campaigns. Select "Recommended" items in a store item to generate campaigns.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Item Modal -->
+    <div id="modalOverlay" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-4xl rounded-lg shadow-2xl flex flex-col h-[90vh]">
+            <!-- Header -->
+            <div class="px-6 py-4 border-b flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <h2 class="text-lg font-bold text-gray-800">Edit item</h2>
+                    <i data-lucide="help-circle" class="w-4 h-4 text-gray-400 cursor-pointer"></i>
+                </div>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 p-1"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="px-6 flex space-x-8 border-b text-sm font-semibold text-gray-500">
+                <button onclick="switchModalTab('info')" id="tab-info" class="py-3 tab-active">Item info</button>
+                <button onclick="switchModalTab('recommended')" id="tab-recommended" class="py-3 hover:text-gray-700">Recommended</button>
+                <button onclick="switchModalTab('variants')" id="tab-variants" class="py-3 hover:text-gray-700">Variants</button>
+                <button onclick="switchModalTab('advanced')" id="tab-advanced" class="py-3 hover:text-gray-700">Advanced</button>
+            </div>
+
+            <!-- Body -->
+            <div class="flex flex-1 overflow-hidden">
+                <!-- Left Content: Item Info -->
+                <div id="modal-content-info" class="flex-1 overflow-y-auto p-6 space-y-6">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Name</label>
+                        <input type="text" id="itemNameInput" class="w-full border rounded-md px-3 py-2 text-sm focus:ring-1 focus:ring-teal-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Item photo</label>
+                        <div class="relative w-full aspect-video rounded-lg overflow-hidden bg-gray-100 group">
+                            <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=800" class="w-full h-full object-cover">
+                            <div class="absolute bottom-4 left-4 flex space-x-2">
+                                <button class="bg-white px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-2 shadow hover:bg-gray-50">
+                                    <i data-lucide="image" class="w-3.5 h-3.5 text-gray-500"></i>
+                                    <span>Change photo</span>
+                                </button>
+                                <button class="bg-white px-3 py-1.5 rounded-md text-xs font-bold flex items-center space-x-2 shadow hover:text-red-600">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span>Remove</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Item description</label>
+                        <div class="border rounded-md overflow-hidden">
+                            <div class="bg-gray-50 border-b p-1 flex items-center flex-wrap gap-1">
+                                <button class="editor-btn font-bold">B</button>
+                                <button class="editor-btn italic">I</button>
+                                <button class="editor-btn underline">U</button>
+                                <div class="w-px h-4 bg-gray-300 mx-1"></div>
+                                <button class="editor-btn"><i data-lucide="list" class="w-4 h-4"></i></button>
+                                <button class="editor-btn"><i data-lucide="list-ordered" class="w-4 h-4"></i></button>
+                                <div class="w-px h-4 bg-gray-300 mx-1"></div>
+                                <button class="editor-btn"><i data-lucide="link" class="w-4 h-4"></i></button>
+                                <button class="editor-btn"><span class="text-xs">Field Code</span></button>
+                                <div class="w-px h-4 bg-gray-300 mx-1"></div>
+                                <button class="editor-btn"><i data-lucide="type" class="w-4 h-4"></i></button>
+                            </div>
+                            <textarea class="w-full p-4 text-sm min-h-[150px] outline-none" placeholder="Arriving early? Choose early check-in to start your stay..."></textarea>
+                            <div class="bg-gray-50 border-t px-3 py-1 flex justify-between items-center text-[10px] text-gray-400">
+                                <span>P</span>
+                                <span>25 words <b>tiny</b></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Left Content: Recommended Tab -->
+                <div id="modal-content-recommended" class="hidden flex-1 overflow-y-auto p-6 space-y-6">
+                    <div class="bg-blue-50 border border-blue-200 p-4 rounded-lg flex items-start space-x-3">
+                        <i data-lucide="info" class="w-5 h-5 text-blue-500 shrink-0"></i>
+                        <p class="text-sm text-blue-800 leading-relaxed">
+                            Here you can select products to recommend after someone buys the current store item. Selecting items here will automatically create or activate cross-sell campaigns.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-3">Select Recommended Products / Services</label>
+                        <div class="space-y-2 max-h-[400px] overflow-y-auto border rounded-md p-2 bg-gray-50">
+                            <!-- Selectable list with class for JS tracking -->
+                            <label class="flex items-center p-3 bg-white border rounded hover:border-teal-500 cursor-pointer group">
+                                <input type="checkbox" data-name="Late Check-out" class="upsell-checkbox w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500">
+                                <div class="ml-4 flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Late Check-out</p>
+                                    <p class="text-xs text-gray-500">Booking access • $25.00</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 bg-white border rounded hover:border-teal-500 cursor-pointer group">
+                                <input type="checkbox" data-name="Champagne on Arrival" class="upsell-checkbox w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500">
+                                <div class="ml-4 flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Champagne on Arrival</p>
+                                    <p class="text-xs text-gray-500">Gifts • $85.00</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 bg-white border rounded hover:border-teal-500 cursor-pointer group">
+                                <input type="checkbox" data-name="Mid-stay Clean" class="upsell-checkbox w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500">
+                                <div class="ml-4 flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Mid-stay Clean</p>
+                                    <p class="text-xs text-gray-500">Services • $40.00</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center p-3 bg-white border rounded hover:border-teal-500 cursor-pointer group">
+                                <input type="checkbox" data-name="Airport Transfer" class="upsell-checkbox w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500">
+                                <div class="ml-4 flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Airport Transfer</p>
+                                    <p class="text-xs text-gray-500">Transport • $60.00</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-dashed">
+                        <h4 class="text-xs font-bold text-gray-500 uppercase mb-2">Campaign Logic Summary</h4>
+                        <ul class="text-[11px] text-gray-400 space-y-1 list-disc pl-4">
+                            <li>Selected items will trigger "Recommend [Item] from [Current]" campaigns.</li>
+                            <li>Campaign Type: Shop | Banner Placement: Pop-up.</li>
+                            <li>Probability distributed equally (100 / count).</li>
+                            <li>Unselecting items will automatically deactivate their associated campaigns.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Right Sidebar (Shared) -->
+                <div class="w-80 border-l bg-gray-50/50 p-6 space-y-8 overflow-y-auto">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-800 mb-4">Status and Category</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs font-bold text-gray-700 uppercase">Display item?</p>
+                                    <p class="text-[10px] text-gray-400">Item is visible to customers in store.</p>
+                                </div>
+                                <label class="custom-toggle"><input type="checkbox" checked><span class="slider"></span></label>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Shop category</label>
+                                <div class="relative">
+                                    <select class="w-full bg-white border rounded-md px-3 py-2 text-sm appearance-none outline-none">
+                                        <option>Booking access</option>
+                                    </select>
+                                    <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3 top-2.5 text-gray-400"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Tags</label>
+                        <div class="flex flex-wrap gap-2 mb-3">
+                            <span class="bg-green-100 text-green-600 px-2 py-1 rounded text-[10px] font-bold">All Guides</span>
+                            <span class="bg-orange-100 text-orange-600 px-2 py-1 rounded text-[10px] font-bold">Bucharest</span>
+                        </div>
+                        <button class="flex items-center space-x-1.5 text-blue-500 text-xs font-bold bg-blue-50 px-3 py-1 rounded-md border border-blue-100">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>New tag</span>
+                        </button>
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-800 mb-4">Price</h3>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Price per item</label>
+                        <div class="flex">
+                            <input type="text" value="30.00" class="flex-1 border rounded-l-md px-3 py-2 text-sm outline-none">
+                            <span class="bg-gray-100 border border-l-0 rounded-r-md px-3 py-2 text-xs font-bold text-gray-500">USD</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="p-6 border-t flex justify-end space-x-3 bg-gray-50 rounded-b-lg">
+                <button onclick="closeModal()" class="px-8 py-2 border border-gray-300 rounded-full text-sm font-bold text-gray-700 bg-white hover:bg-gray-50">Cancel</button>
+                <button onclick="saveAndCloseModal()" class="px-8 py-2 bg-[#4ebaaa] text-white rounded-full text-sm font-bold shadow-sm hover:bg-[#3ea092]">Save changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // State to hold dynamic campaigns
+        let activeCampaigns = [];
+
+        function switchPage(pageId) {
+            const storePage = document.getElementById('storePage');
+            const campaignsPage = document.getElementById('campaignsPage');
+            const storeLabel = document.getElementById('storeLabel');
+            const campaignsLabel = document.getElementById('campaignsLabel');
+
+            if (pageId === 'store') {
+                storePage.classList.remove('hidden');
+                campaignsPage.classList.add('hidden');
+                storeLabel.classList.add('font-semibold', 'text-gray-800');
+                campaignsLabel.classList.remove('font-semibold', 'text-gray-800');
+                campaignsLabel.classList.add('text-gray-500');
+            } else if (pageId === 'campaigns') {
+                storePage.classList.add('hidden');
+                campaignsPage.classList.remove('hidden');
+                campaignsLabel.classList.add('font-semibold', 'text-gray-800');
+                campaignsLabel.classList.remove('text-gray-500');
+                storeLabel.classList.remove('font-semibold', 'text-gray-800');
+                storeLabel.classList.add('text-gray-500');
+                renderCampaigns(); // Refresh the table when entering
+            }
+            lucide.createIcons();
+        }
+
+        function switchModalTab(tabId) {
+            const tabs = ['info', 'recommended', 'variants', 'advanced'];
+            tabs.forEach(t => {
+                const content = document.getElementById(`modal-content-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (content) content.classList.add('hidden');
+                if (btn) btn.classList.remove('tab-active');
+            });
+            
+            document.getElementById(`modal-content-${tabId}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabId}`).classList.add('tab-active');
+            lucide.createIcons();
+        }
+
+        function openModal(itemName) {
+            document.getElementById('modalOverlay').classList.remove('hidden');
+            document.getElementById('itemNameInput').value = itemName;
+            document.body.classList.add('overflow-hidden');
+            switchModalTab('info');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function saveAndCloseModal() {
+            const currentItem = document.getElementById('itemNameInput').value;
+            const selectedChecks = Array.from(document.querySelectorAll('.upsell-checkbox:checked'));
+            const count = selectedChecks.length;
+            const probability = count > 0 ? (100 / count).toFixed(1) + '%' : '0%';
+
+            // Filter out existing campaigns related to this item to avoid duplicates
+            activeCampaigns = activeCampaigns.filter(c => c.source !== currentItem);
+
+            // Add new campaigns based on selection
+            selectedChecks.forEach(cb => {
+                const targetName = cb.getAttribute('data-name');
+                activeCampaigns.push({
+                    name: `Recommend ${targetName} from ${currentItem}`,
+                    type: 'Shop',
+                    placement: 'Pop-up',
+                    status: 'Active',
+                    probability: probability,
+                    headline: `Interested in ${targetName}?`,
+                    source: currentItem
+                });
+            });
+
+            console.log("Created Campaigns:", activeCampaigns);
+            closeModal();
+        }
+
+        function renderCampaigns() {
+            const tbody = document.getElementById('campaignListBody');
+            
+            if (activeCampaigns.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400 text-sm italic">No active campaigns. Select "Recommended" items in a store item to generate campaigns.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = activeCampaigns.map(c => `
+                <tr class="border-b hover:bg-gray-50 text-sm text-gray-700">
+                    <td class="p-4 font-medium">
+                        <div class="flex flex-col">
+                            <span>${c.name}</span>
+                            <span class="text-[10px] text-gray-400 uppercase font-bold mt-1">"${c.headline}"</span>
+                        </div>
+                    </td>
+                    <td class="p-4">${c.type}</td>
+                    <td class="p-4">
+                        <span class="bg-gray-100 px-2 py-1 rounded text-xs font-medium">${c.placement}</span>
+                    </td>
+                    <td class="p-4">
+                        <span class="bg-green-100 text-green-700 px-2 py-1 rounded-full text-[10px] font-bold">ACTIVE</span>
+                    </td>
+                    <td class="p-4 text-right font-mono">${c.probability}</td>
+                </tr>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
